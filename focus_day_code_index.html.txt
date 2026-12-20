@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#4f46e5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Фокус Дня — Умный планировщик</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #e2e8f0;
+      color: #0f172a;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .app-shell {
+      width: 100%;
+      max-width: 440px;
+      background: #ffffff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.15);
+      position: relative;
+    }
+    header {
+      background: linear-gradient(135deg, #4f46e5, #7c3aed);
+      color: #ffffff;
+      padding: 16px 16px 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 34px; height: 34px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.2);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 14px;
+    }
+    .brand h1 { font-size: 16px; font-weight: 700; line-height: 1.2; }
+    .brand p { font-size: 11px; color: #e0e7ff; }
+    .btn-summary {
+      background: rgba(255,255,255,0.2);
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .roles-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-top: 4px;
+    }
+    .roles-bar::-webkit-scrollbar { display: none; }
+    .role-btn {
+      border: none;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      background: rgba(255,255,255,0.16);
+      color: #ffffff;
+    }
+    .role-btn.active {
+      background: #ffffff;
+      color: #4338ca;
+    }
+    main { flex: 1; padding: 16px; padding-bottom: 88px; overflow-y: auto; }
+    .hidden { display: none !important; }
+    .days-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+    .day-btn {
+      border: none;
+      background: transparent;
+      padding: 7px 0;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #64748b;
+      cursor: pointer;
+    }
+    .day-btn.active {
+      background: #ffffff;
+      color: #4f46e5;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+    .family-card {
+      background: linear-gradient(135deg, #fffbeb, #fff7ed);
+      border: 1px solid #fde68a;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .family-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .family-tag { font-size: 11px; font-weight: 800; color: #92400e; text-transform: uppercase; }
+    .family-title { font-size: 14px; font-weight: 700; color: #1e293b; margin-top: 3px; }
+    .family-cond { font-size: 11px; color: #475569; margin-top: 2px; }
+    .btn-amber {
+      background: #f59e0b; color: #fff; border: none; padding: 6px 10px;
+      border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .btn-green {
+      background: #059669; color: #fff; border: none; padding: 6px 10px;
+      border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .progress-meta {
+      display: flex; justify-content: space-between; font-size: 11px;
+      font-weight: 600; color: #475569; margin: 10px 0 4px;
+    }
+    .bar-bg { width: 100%; height: 8px; background: #fde68a; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: #f59e0b; transition: width 0.3s; }
+    .section-head {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;
+    }
+    .section-head h2 { font-size: 16px; font-weight: 700; }
+    .section-head p { font-size: 12px; color: #64748b; }
+    .btn-add {
+      width: 40px; height: 40px; border-radius: 50%; border: none;
+      background: #4f46e5; color: #fff; font-size: 24px; line-height: 1;
+      cursor: pointer; box-shadow: 0 4px 10px rgba(79,70,229,0.3);
+    }
+    .task-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #ffffff;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .task-card.done { background: #f8fafc; opacity: 0.75; }
+    .task-check { width: 18px; height: 18px; margin-top: 3px; accent-color: #4f46e5; cursor: pointer; }
+    .task-body { flex: 1; min-width: 0; }
+    .badges { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
+    .badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px; }
+    .b-q1 { background: #ffe4e6; color: #be123c; }
+    .b-q2 { background: #e0e7ff; color: #4338ca; }
+    .b-q3 { background: #fef3c7; color: #b45309; }
+    .b-q4 { background: #d1fae5; color: #047857; }
+    .b-exam { background: #f3e8ff; color: #7e22ce; }
+    .task-title { font-size: 14px; font-weight: 600; color: #0f172a; margin-bottom: 4px; word-break: break-word; }
+    .task-card.done .task-title { text-decoration: line-through; color: #64748b; }
+    .task-times { font-size: 12px; color: #475569; display: flex; gap: 12px; }
+    .task-actions { display: flex; align-items: center; gap: 6px; }
+    .btn-icon {
+      width: 34px; height: 34px; border-radius: 10px; border: none;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .btn-play { background: #e0e7ff; color: #4338ca; }
+    .btn-pause { background: #f43f5e; color: #ffffff; }
+    .btn-edit { background: #f1f5f9; color: #475569; }
+    .btn-heart { background: #fef3c7; color: #92400e; padding: 0 10px; width: auto; font-size: 12px; }
+    .matrix-box {
+      border: 1px solid #e2e8f0; border-radius: 16px; padding: 12px; margin-bottom: 10px;
+    }
+    .matrix-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .matrix-item {
+      display: flex; justify-content: space-between; font-size: 12px;
+      padding: 6px 8px; background: #f8fafc; border-radius: 8px; margin-bottom: 4px;
+    }
+    .stat-card {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; padding: 14px; margin-bottom: 12px;
+    }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .stat-mini { background: #eef2ff; border-radius: 14px; padding: 12px; }
+    .stat-mini span { font-size: 11px; color: #4338ca; font-weight: 600; }
+    .stat-mini strong { display: block; font-size: 18px; color: #1e1b4b; margin-top: 4px; }
+    .chat-wrap { display: flex; flex-direction: column; height: calc(100vh - 165px); }
+    .chat-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-bottom: 10px; }
+    .msg { max-width: 82%; padding: 10px 13px; border-radius: 16px; font-size: 13px; line-height: 1.4; }
+    .msg-bot { background: #f1f5f9; color: #1e293b; align-self: flex-start; border-bottom-left-radius: 4px; }
+    .msg-user { background: #4f46e5; color: #ffffff; align-self: flex-end; border-bottom-right-radius: 4px; }
+    .quick-prompts { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0; }
+    .quick-prompts::-webkit-scrollbar { display: none; }
+    .chip {
+      border: 1px solid #cbd5e1; background: #ffffff; color: #334155;
+      padding: 6px 11px; border-radius: 999px; font-size: 12px; white-space: nowrap; cursor: pointer;
+    }
+    .chat-form { display: flex; gap: 8px; padding-top: 6px; border-top: 1px solid #e2e8f0; }
+    .chat-form input {
+      flex: 1; border: 1px solid #cbd5e1; border-radius: 12px; padding: 10px 12px; font-size: 13px;
+    }
+    .chat-form button {
+      background: #4f46e5; color: #fff; border: none; border-radius: 12px; padding: 0 16px; font-weight: 700; cursor: pointer;
+    }
+    nav {
+      position: fixed; bottom: 0; width: 100%; max-width: 440px;
+      background: #ffffff; border-top: 1px solid #e2e8f0;
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      padding: 8px 0 12px; z-index: 25;
+    }
+    .nav-btn {
+      border: none; background: none; display: flex; flex-direction: column; align-items: center;
+      gap: 3px; font-size: 11px; font-weight: 600; color: #94a3b8; cursor: pointer;
+    }
+    .nav-btn.active { color: #4f46e5; }
+    .nav-btn span.ico { font-size: 18px; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: flex; align-items: flex-end; justify-content: center; z-index: 50;
+    }
+    .modal-sheet {
+      width: 100%; max-width: 440px; background: #ffffff;
+      border-top-left-radius: 24px; border-top-right-radius: 24px;
+      padding: 20px; max-height: 88vh; overflow-y: auto;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .modal-head h3 { font-size: 17px; font-weight: 700; }
+    .btn-close { border: none; background: #f1f5f9; width: 30px; height: 30px; border-radius: 50%; font-size: 16px; cursor: pointer; }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 5px; }
+    .field input[type="text"], .field input[type="number"] {
+      width: 100%; border: 1px solid #cbd5e1; border-radius: 12px; padding: 10px 12px; font-size: 14px;
+    }
+    .presets { display: flex; gap: 6px; margin-top: 6px; }
+    .preset-btn {
+      border: 1px solid #cbd5e1; background: #f8fafc; padding: 5px 10px;
+      border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .q-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .q-opt {
+      border: 1px solid #cbd5e1; background: #fff; border-radius: 12px;
+      padding: 10px; text-align: left; cursor: pointer; font-size: 12px;
+    }
+    .q-opt.selected { border: 2px solid #4f46e5; background: #eef2ff; }
+    .q-opt strong { display: block; font-size: 12px; color: #0f172a; }
+    .q-opt span { font-size: 11px; color: #64748b; }
+    .modal-actions { display: flex; gap: 8px; margin-top: 16px; }
+    .btn-primary {
+      flex: 1; background: #4f46e5; color: #fff; border: none; padding: 12px;
+      border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .btn-danger {
+      background: #ffe4e6; color: #be123c; border: none; padding: 12px 14px;
+      border-radius: 12px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .summary-row {
+      display: flex; justify-content: space-between; font-size: 12px;
+      padding: 8px 10px; border-radius: 10px; margin-bottom: 6px;
+    }
+    .sum-ok { background: #ecfdf5; color: #065f46; }
+    .sum-bad { background: #fff1f2; color: #9f1239; }
+    .advice-box {
+      background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 12px;
+      padding: 12px; font-size: 13px; color: #1e1b4b; line-height: 1.45; margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header>
+      <div class="header-top">
+        <div class="brand">
+          <div class="logo">ФД</div>
+          <div>
+            <h1>Фокус Дня</h1>
+            <p id="role-subtitle">Режим: Школьник (ОГЭ/ЕГЭ)</p>
+          </div>
+        </div>
+        <button class="btn-summary" onclick="openSummaryModal()">📊 Итог дня</button>
+      </div>
+      <div class="roles-bar">
+        <button class="role-btn active" data-role="school" onclick="setRole('school')">🎒 Школьник</button>
+        <button class="role-btn" data-role="student" onclick="setRole('student')">🎓 Студент</button>
+        <button class="role-btn" data-role="pro" onclick="setRole('pro')">💼 Специалист</button>
+        <button class="role-btn" data-role="parent" onclick="setRole('parent')">👨‍👩‍👧 Родитель</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="tab-plan">
+        <div class="days-grid" id="days-bar"></div>
+
+        <div id="family-banner" class="family-card hidden">
+          <div class="family-top">
+            <div>
+              <div class="family-tag">🏆 Семейная цель недели</div>
+              <div class="family-title" id="reward-title-display">Поход в кино + 1500 ₽</div>
+              <div class="family-cond" id="reward-condition-display">Условие: ≥80% плана и выгорание ≤60%</div>
+            </div>
+            <button id="edit-reward-btn" class="btn-amber hidden" onclick="openRewardModal()">Настроить</button>
+            <button id="claim-reward-btn" class="btn-green hidden" onclick="claimReward()">Забрать!</button>
+          </div>
+          <div class="progress-meta">
+            <span id="reward-progress-text">Выполнено: 0%</span>
+            <span id="reward-burnout-text">Выгорание: 0%</span>
+          </div>
+          <div class="bar-bg">
+            <div class="bar-fill" id="reward-progress-bar" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="section-head">
+          <div>
+            <h2 id="current-day-title">Задачи на Понедельник</h2>
+            <p>Нажмите ▶ чтобы запустить таймер задачи</p>
+          </div>
+          <button class="btn-add" onclick="openTaskModal()" title="Добавить задачу">+</button>
+        </div>
+
+        <div id="tasks-list"></div>
+      </section>
+
+      <section id="tab-matrix" class="hidden">
+        <div class="section-head">
+          <h2>Матрица приоритетов (Q1–Q4)</h2>
+          <span class="badge b-q2" id="matrix-day-badge">Пн</span>
+        </div>
+        <div id="matrix-grid"></div>
+      </section>
+
+      <section id="tab-analytics" class="hidden">
+        <div class="section-head">
+          <h2>Аналитика нагрузки и темпа</h2>
+        </div>
+        <div class="stat-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong style="font-size:14px;">Индекс выгорания</strong>
+            <span class="badge b-q4" id="analytics-burnout-badge">20%</span>
+          </div>
+          <div class="bar-bg" style="background:#e2e8f0; margin-bottom:8px;">
+            <div class="bar-fill" id="analytics-burnout-bar" style="width:20%; background:#10b981;"></div>
+          </div>
+          <p id="analytics-burnout-desc" style="font-size:12px; color:#475569;"></p>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-mini">
+            <span>Запланировано (План)</span>
+            <strong id="stat-plan-mins">0 мин</strong>
+          </div>
+          <div class="stat-mini" style="background:#f5f3ff;">
+            <span style="color:#6d28d9;">Отработано (Время)</span>
+            <strong id="stat-spent-mins" style="color:#2e1065;">0 мин</strong>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <strong style="display:block; font-size:14px; margin-bottom:10px;">Баланс времени по Q1–Q4</strong>
+          <div id="quadrant-bars"></div>
+        </div>
+      </section>
+
+      <section id="tab-bot" class="hidden">
+        <div class="chat-wrap">
+          <div class="chat-list" id="chat-messages"></div>
+          <div class="quick-prompts">
+            <button class="chip" onclick="askBot('С чего мне лучше начать прямо сейчас?')">🎯 С чего начать?</button>
+            <button class="chip" onclick="askBot('Проверь мой риск выгорания')">🔥 Риск выгорания</button>
+            <button class="chip" onclick="askBot('Что можно перенести из плана?')">✂️ Разгрузить день</button>
+            <button class="chip" onclick="askBot('Как получить семейную награду?')">🏆 Награда и ОГЭ/ЕГЭ</button>
+          </div>
+          <form class="chat-form" onsubmit="handleChatSubmit(event)">
+            <input type="text" id="chat-input" placeholder="Спросите помощника о задачах..." />
+            <button type="submit">➤</button>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <nav>
+      <button class="nav-btn active" data-tab="plan" onclick="switchTab('plan')">
+        <span class="ico">📅</span><span>План</span>
+      </button>
+      <button class="nav-btn" data-tab="matrix" onclick="switchTab('matrix')">
+        <span class="ico">⊞</span><span>Матрица</span>
+      </button>
+      <button class="nav-btn" data-tab="analytics" onclick="switchTab('analytics')">
+        <span class="ico">📈</span><span>Аналитика</span>
+      </button>
+      <button class="nav-btn" data-tab="bot" onclick="switchTab('bot')">
+        <span class="ico">🤖</span><span>ИИ-Бот</span>
+      </button>
+    </nav>
+
+    <div id="task-modal" class="modal-backdrop hidden">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h3 id="task-modal-title">Новая задача</h3>
+          <button class="btn-close" onclick="closeTaskModal()">✕</button>
+        </div>
+        <input type="hidden" id="edit-task-id" />
+        <div class="field">
+          <label>Название задачи</label>
+          <input type="text" id="task-title-input" placeholder="Например: Вариант ОГЭ по математике" />
+        </div>
+        <div class="field">
+          <label>Сколько времени уделить (План, в минутах)</label>
+          <input type="number" id="task-plan-input" min="5" max="600" value="45" />
+          <div class="presets">
+            <button type="button" class="preset-btn" onclick="setPlanPreset(30)">30м</button>
+            <button type="button" class="preset-btn" onclick="setPlanPreset(45)">45м</button>
+            <button type="button" class="preset-btn" onclick="setPlanPreset(60)">60м</button>
+            <button type="button" class="preset-btn" onclick="setPlanPreset(90)">90м</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Приоритет (Матрица Эйзенхауэра)</label>
+          <div class="q-grid">
+            <button type="button" class="q-opt selected" data-q="Q1" onclick="selectModalQuadrant('Q1')">
+              <strong>Q1: Срочно и Важно</strong>
+              <span>Сделать первым делом</span>
+            </button>
+            <button type="button" class="q-opt" data-q="Q2" onclick="selectModalQuadrant('Q2')">
+              <strong>Q2: Важно, не срочно</strong>
+              <span>Цели, экзамены, рост</span>
+            </button>
+            <button type="button" class="q-opt" data-q="Q3" onclick="selectModalQuadrant('Q3')">
+              <strong>Q3: Срочно, не важно</strong>
+              <span>Рутина и мелкие дела</span>
+            </button>
+            <button type="button" class="q-opt" data-q="Q4" onclick="selectModalQuadrant('Q4')">
+              <strong>Q4: Не срочно / Отдых</strong>
+              <span>Отдых или отложить</span>
+            </button>
+          </div>
+        </div>
+        <div class="field" style="display:flex; align-items:center; gap:8px;">
+          <input type="checkbox" id="task-exam-checkbox" checked style="width:16px; height:16px;" />
+          <label for="task-exam-checkbox" style="margin:0;">Учебная / ОГЭ / ЕГЭ (синхронизировать с родителем)</label>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="delete-task-btn" class="btn-danger hidden" onclick="deleteCurrentTask()">Удалить</button>
+          <button type="button" class="btn-primary" onclick="saveTask()">Сохранить задачу</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="summary-modal" class="modal-backdrop hidden">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h3>📊 Итоги дня и сводка</h3>
+          <button class="btn-close" onclick="closeSummaryModal()">✕</button>
+        </div>
+        <div id="summary-content"></div>
+      </div>
+    </div>
+
+    <div id="reward-modal" class="modal-backdrop hidden">
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h3>🏆 Назначить награду ребёнку</h3>
+          <button class="btn-close" onclick="closeRewardModal()">✕</button>
+        </div>
+        <div class="field">
+          <label>Бонус за выполнение плана недели</label>
+          <input type="text" id="reward-name-input" />
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="field">
+            <label>Мин. выполнение (%)</label>
+            <input type="number" id="reward-target-input" min="10" max="100" />
+          </div>
+          <div class="field">
+            <label>Макс. выгорание (%)</label>
+            <input type="number" id="reward-maxburnout-input" min="20" max="100" />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-primary" onclick="saveRewardSettings()">Сохранить условия</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DAYS = [
+      { id: 'Mon', short: 'Пн', full: 'Понедельник' },
+      { id: 'Tue', short: 'Вт', full: 'Вторник' },
+      { id: 'Wed', short: 'Ср', full: 'Среда' },
+      { id: 'Thu', short: 'Чт', full: 'Четверг' },
+      { id: 'Fri', short: 'Пт', full: 'Пятница' },
+      { id: 'Sat', short: 'Сб', full: 'Суббота' },
+      { id: 'Sun', short: 'Вс', full: 'Воскресенье' }
+    ];
+
+    const QUADRANT_META = {
+      Q1: { label: 'Q1 • Срочно и Важно', cls: 'b-q1' },
+      Q2: { label: 'Q2 • Важно, не срочно', cls: 'b-q2' },
+      Q3: { label: 'Q3 • Срочно, не важно', cls: 'b-q3' },
+      Q4: { label: 'Q4 • Не срочно / Отдых', cls: 'b-q4' }
+    };
+
+    const ROLE_NAMES = {
+      school: 'Школьник (ОГЭ/ЕГЭ)',
+      student: 'Студент вуза/ссуза',
+      pro: 'Молодой специалист',
+      parent: 'Родитель (Семейный доступ)'
+    };
+
+    const DEFAULT_STATE = {
+      role: 'school',
+      selectedDay: 'Mon',
+      activeTimerId: null,
+      reward: { title: 'Поход в кино + 1500 ₽', targetPct: 80, maxBurnout: 60, claimed: false },
+      tasks: [
+        { id: 't1', day: 'Mon', title: 'Решить вариант ОГЭ по математике', quadrant: 'Q1', planMins: 60, spentMins: 45, spentSecs: 2700, done: false, isExam: true, owner: 'school', supportCount: 1 },
+        { id: 't2', day: 'Mon', title: 'Повторить пунктуацию для ЕГЭ', quadrant: 'Q2', planMins: 40, spentMins: 40, spentSecs: 2400, done: true, isExam: true, owner: 'school', supportCount: 2 },
+        { id: 't3', day: 'Mon', title: 'Собрать рюкзак на завтра', quadrant: 'Q3', planMins: 15, spentMins: 0, spentSecs: 0, done: false, isExam: false, owner: 'school', supportCount: 0 },
+        { id: 't4', day: 'Tue', title: 'Сочинение по литературе', quadrant: 'Q1', planMins: 50, spentMins: 0, spentSecs: 0, done: false, isExam: true, owner: 'school', supportCount: 0 },
+        { id: 't5', day: 'Mon', title: 'Курсовая работа (Глава 1)', quadrant: 'Q1', planMins: 90, spentMins: 30, spentSecs: 1800, done: false, isExam: false, owner: 'student', supportCount: 0 },
+        { id: 't6', day: 'Mon', title: 'Закрыть спринт-задачи', quadrant: 'Q1', planMins: 120, spentMins: 95, spentSecs: 5700, done: false, isExam: false, owner: 'pro', supportCount: 0 }
+      ],
+      chat: [
+        { sender: 'bot', text: 'Привет! Я твой ритм-ассистент «Фокус Дня». Я анализирую твои задачи, таймер и уровень выгорания. Спроси меня, с чего начать или как разгрузить день!' }
+      ]
+    };
+
+    let state = JSON.parse(localStorage.getItem('focus_day_v2')) || DEFAULT_STATE;
+    let modalQuadrant = 'Q1';
+
+    function saveState() {
+      localStorage.setItem('focus_day_v2', JSON.stringify(state));
+    }
+
+    setInterval(() => {
+      if (!state.activeTimerId) return;
+      const task = state.tasks.find(t => t.id === state.activeTimerId);
+      if (task) {
+        task.spentSecs = (task.spentSecs ?? task.spentMins * 60) + 1;
+        task.spentMins = Math.floor(task.spentSecs / 60);
+        saveState();
+        renderAll();
+      }
+    }, 1000);
+
+    function formatTime(task) {
+      const secs = task.spentSecs ?? (task.spentMins * 60);
+      const m = Math.floor(secs / 60);
+      const s = secs % 60;
+      return state.activeTimerId === task.id ? `${m}м ${s < 10 ? '0' : ''}${s}с` : `${m} мин`;
+    }
+
+    function getVisibleTasks(day = state.selectedDay) {
+      return state.tasks.filter(t => {
+        if (t.day !== day) return false;
+        if (state.role === 'parent') return t.owner === 'school' && t.isExam;
+        return t.owner === state.role;
+      });
+    }
+
+    function calculateBurnout(list) {
+      if (!list.length) return 15;
+      const totalPlan = list.reduce((a, t) => a + t.planMins, 0);
+      const totalSpent = list.reduce((a, t) => a + t.spentMins, 0);
+      const q1Open = list.filter(t => t.quadrant === 'Q1' && !t.done).length;
+      const underdone = list.filter(t => !t.done && t.spentMins < t.planMins).length;
+      let score = 15;
+      if (totalPlan > 240) score += 25;
+      else if (totalPlan > 150) score += 12;
+      if (totalSpent > totalPlan * 1.15) score += 20;
+      score += q1Open * 10 + underdone * 5;
+      return Math.min(98, Math.max(10, score));
+    }
+
+    function setRole(role) {
+      state.role = role;
+      state.activeTimerId = null;
+      saveState();
+      renderAll();
+    }
+
+    function switchTab(tab) {
+      ['plan', 'matrix', 'analytics', 'bot'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tab);
+      });
+      renderAll();
+    }
+
+    function selectDay(dayId) {
+      state.selectedDay = dayId;
+      saveState();
+      renderAll();
+    }
+
+    function toggleTimer(id) {
+      state.activeTimerId = state.activeTimerId === id ? null : id;
+      saveState();
+      renderAll();
+    }
+
+    function toggleDone(id) {
+      const t = state.tasks.find(x => x.id === id);
+      if (!t) return;
+      t.done = !t.done;
+      if (t.done && state.activeTimerId === id) state.activeTimerId = null;
+      saveState();
+      renderAll();
+    }
+
+    function sendParentSupport(id) {
+      const t = state.tasks.find(x => x.id === id);
+      if (!t) return;
+      t.supportCount = (t.supportCount || 0) + 1;
+      saveState();
+      renderAll();
+    }
+
+    function openTaskModal(id = null) {
+      const delBtn = document.getElementById('delete-task-btn');
+      if (id) {
+        const t = state.tasks.find(x => x.id === id);
+        document.getElementById('task-modal-title').textContent = 'Редактировать задачу';
+        document.getElementById('edit-task-id').value = t.id;
+        document.getElementById('task-title-input').value = t.title;
+        document.getElementById('task-plan-input').value = t.planMins;
+        document.getElementById('task-exam-checkbox').checked = !!t.isExam;
+        selectModalQuadrant(t.quadrant);
+        delBtn.classList.remove('hidden');
+      } else {
+        document.getElementById('task-modal-title').textContent = state.role === 'parent' ? 'Добавить задачу ребёнку' : 'Новая задача';
+        document.getElementById('edit-task-id').value = '';
+        document.getElementById('task-title-input').value = '';
+        document.getElementById('task-plan-input').value = 45;
+        document.getElementById('task-exam-checkbox').checked = true;
+        selectModalQuadrant('Q1');
+        delBtn.classList.add('hidden');
+      }
+      document.getElementById('task-modal').classList.remove('hidden');
+    }
+
+    function closeTaskModal() {
+      document.getElementById('task-modal').classList.add('hidden');
+    }
+
+    function setPlanPreset(mins) {
+      document.getElementById('task-plan-input').value = mins;
+    }
+
+    function selectModalQuadrant(q) {
+      modalQuadrant = q;
+      document.querySelectorAll('.q-opt').forEach(b => {
+        b.classList.toggle('selected', b.dataset.q === q);
+      });
+    }
+
+    function saveTask() {
+      const id = document.getElementById('edit-task-id').value;
+      const title = document.getElementById('task-title-input').value.trim();
+      const planMins = Math.max(5, parseInt(document.getElementById('task-plan-input').value, 10) || 30);
+      const isExam = document.getElementById('task-exam-checkbox').checked;
+      if (!title) { alert('Введите название задачи'); return; }
+
+      if (id) {
+        const t = state.tasks.find(x => x.id === id);
+        if (t) {
+          t.title = title;
+          t.planMins = planMins;
+          t.quadrant = modalQuadrant;
+          t.isExam = isExam;
+        }
+      } else {
+        state.tasks.push({
+          id: 't_' + Date.now(),
+          day: state.selectedDay,
+          title,
+          quadrant: modalQuadrant,
+          planMins,
+          spentMins: 0,
+          spentSecs: 0,
+          done: false,
+          isExam: state.role === 'parent' ? true : isExam,
+          owner: state.role === 'parent' ? 'school' : state.role,
+          supportCount: 0
+        });
+      }
+      saveState();
+      closeTaskModal();
+      renderAll();
+    }
+
+    function deleteCurrentTask() {
+      const id = document.getElementById('edit-task-id').value;
+      state.tasks = state.tasks.filter(t => t.id !== id);
+      if (state.activeTimerId === id) state.activeTimerId = null;
+      saveState();
+      closeTaskModal();
+      renderAll();
+    }
+
+    function openSummaryModal() {
+      const tasks = getVisibleTasks();
+      const done = tasks.filter(t => t.done || t.spentMins >= t.planMins);
+      const under = tasks.filter(t => !t.done && t.spentMins < t.planMins);
+      const burnout = calculateBurnout(tasks);
+
+      let advice = 'Отличный баланс! Вы движетесь в здоровом ритме без перегрузок.';
+      if (burnout > 65) {
+        advice = 'Риск выгорания повышен! Перенесите часть задач из Q2/Q3 на другой день и сделайте перерыв 40 минут.';
+      } else if (under.length > 0) {
+        advice = `Не доделано задач: ${under.length}. Начните завтрашний день с задачи «${under[0].title}», пока есть запас сил.`;
+      }
+
+      document.getElementById('summary-content').innerHTML = `
+        <div class="stat-grid">
+          <div class="stat-mini" style="background:#fff1f2;">
+            <span style="color:#be123c;">Процент выгорания</span>
+            <strong style="color:#881337;">${burnout}%</strong>
+          </div>
+          <div class="stat-mini">
+            <span>Закрыто задач</span>
+            <strong>${done.length} из ${tasks.length}</strong>
+          </div>
+        </div>
+        <strong style="display:block; font-size:13px; margin:8px 0 6px;">✅ Сделано (${done.length})</strong>
+        ${done.length ? done.map(t => `<div class="summary-row sum-ok"><span>${t.title}</span><strong>Время: ${t.spentMins} / План: ${t.planMins}м</strong></div>`).join('') : '<p style="font-size:12px; color:#64748b;">Пока нет завершенных задач.</p>'}
+        <strong style="display:block; font-size:13px; margin:10px 0 6px;">⏳ Не доделано по времени (${under.length})</strong>
+        ${under.length ? under.map(t => `<div class="summary-row sum-bad"><span>${t.title}</span><strong>Время: ${t.spentMins} / План: ${t.planMins}м</strong></div>`).join('') : '<p style="font-size:12px; color:#64748b;">Все задачи выполнены по плану!</p>'}
+        <div class="advice-box"><strong>💡 Сводка и рекомендации:</strong><br/>${advice}</div>
+      `;
+      document.getElementById('summary-modal').classList.remove('hidden');
+    }
+
+    function closeSummaryModal() {
+      document.getElementById('summary-modal').classList.add('hidden');
+    }
+
+    function openRewardModal() {
+      document.getElementById('reward-name-input').value = state.reward.title;
+      document.getElementById('reward-target-input').value = state.reward.targetPct;
+      document.getElementById('reward-maxburnout-input').value = state.reward.maxBurnout;
+      document.getElementById('reward-modal').classList.remove('hidden');
+    }
+
+    function closeRewardModal() {
+      document.getElementById('reward-modal').classList.add('hidden');
+    }
+
+    function saveRewardSettings() {
+      state.reward.title = document.getElementById('reward-name-input').value.trim() || 'Семейный бонус';
+      state.reward.targetPct = parseInt(document.getElementById('reward-target-input').value, 10) || 80;
+      state.reward.maxBurnout = parseInt(document.getElementById('reward-maxburnout-input').value, 10) || 60;
+      state.reward.claimed = false;
+      saveState();
+      closeRewardModal();
+      renderAll();
+    }
+
+    function claimReward() {
+      state.reward.claimed = true;
+      saveState();
+      alert(`Поздравляем! Награда «${state.reward.title}» получена без выгорания!`);
+      renderAll();
+    }
+
+    function handleChatSubmit(e) {
+      e.preventDefault();
+      const inp = document.getElementById('chat-input');
+      const val = inp.value.trim();
+      if (!val) return;
+      inp.value = '';
+      askBot(val);
+    }
+
+    function askBot(q) {
+      state.chat.push({ sender: 'user', text: q });
+      const tasks = getVisibleTasks();
+      const q1 = tasks.filter(t => t.quadrant === 'Q1' && !t.done);
+      const q34 = tasks.filter(t => (t.quadrant === 'Q3' || t.quadrant === 'Q4') && !t.done);
+      const burnout = calculateBurnout(tasks);
+      const low = q.toLowerCase();
+
+      let ans = '';
+      if (low.includes('начать') || low.includes('приоритет')) {
+        ans = q1.length
+          ? `Начни с самой важной задачи из Q1: «${q1[0].title}» (План: ${q1[0].planMins} мин). Нажми ▶ и сфокусируйся на ней.`
+          : 'Горящих задач в Q1 нет! Выбери задачу из Q2 для спокойного прогресса.';
+      } else if (low.includes('выгоран') || low.includes('риск')) {
+        ans = `Твой индекс выгорания сейчас ${burnout}%. ${burnout > 60 ? 'Нагрузка высокая — сократи второстепенные дела и отдохни.' : 'Всё в норме, ты держишь отличный темп.'}`;
+      } else if (low.includes('перенести') || low.includes('разгруз')) {
+        ans = q34.length
+          ? `Можешь смело перенести «${q34[0].title}» (${q34[0].quadrant}) на другой день, чтобы освободить вечер.`
+          : 'В плане только приоритетные задачи Q1–Q2. Попробуй уменьшить время каждой на 10–15 минут.';
+      } else if (low.includes('наград') || low.includes('огэ') || low.includes('егэ')) {
+        ans = `Задачи ОГЭ/ЕГЭ синхронизируются с родителем. Цель недели: «${state.reward.title}» при выполнении ≥${state.reward.targetPct}% и выгорании ≤${state.reward.maxBurnout}%.`;
+      } else {
+        ans = `На выбранный день у тебя ${tasks.length} задач, индекс выгорания ${burnout}%. ${q1.length ? 'Главный фокус: «' + q1[0].title + '».' : 'Срочных хвостов нет!'}`;
+      }
+      state.chat.push({ sender: 'bot', text: ans });
+      saveState();
+      renderChat();
+    }
+
+    function renderChat() {
+      const el = document.getElementById('chat-messages');
+      el.innerHTML = state.chat.map(m => `<div class="msg ${m.sender === 'user' ? 'msg-user' : 'msg-bot'}">${m.text}</div>`).join('');
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function renderAll() {
+      document.getElementById('role-subtitle').textContent = `Режим: ${ROLE_NAMES[state.role]}`;
+      document.querySelectorAll('.role-btn').forEach(b => b.classList.toggle('active', b.dataset.role === state.role));
+
+      document.getElementById('days-bar').innerHTML = DAYS.map(d =>
+        `<button class="day-btn ${d.id === state.selectedDay ? 'active' : ''}" onclick="selectDay('${d.id}')">${d.short}</button>`
+      ).join('');
+
+      const dayObj = DAYS.find(d => d.id === state.selectedDay);
+      document.getElementById('current-day-title').textContent = `Задачи на ${dayObj.full}`;
+      document.getElementById('matrix-day-badge').textContent = dayObj.short;
+
+      const fam = document.getElementById('family-banner');
+      if (state.role === 'school' || state.role === 'parent') {
+        fam.classList.remove('hidden');
+        document.getElementById('edit-reward-btn').classList.toggle('hidden', state.role !== 'parent');
+        const examTasks = state.tasks.filter(t => t.owner === 'school' && t.isExam);
+        const doneCount = examTasks.filter(t => t.done || t.spentMins >= t.planMins).length;
+        const pct = examTasks.length ? Math.round((doneCount / examTasks.length) * 100) : 0;
+        const bOut = calculateBurnout(examTasks);
+
+        document.getElementById('reward-title-display').textContent = state.reward.title;
+        document.getElementById('reward-condition-display').textContent = `Условие: ≥${state.reward.targetPct}% плана и выгорание ≤${state.reward.maxBurnout}%`;
+        document.getElementById('reward-progress-text').textContent = `Выполнено: ${pct}%`;
+        document.getElementById('reward-burnout-text').textContent = `Выгорание: ${bOut}%`;
+        document.getElementById('reward-progress-bar').style.width = `${pct}%`;
+
+        const canClaim = state.role === 'school' && !state.reward.claimed && pct >= state.reward.targetPct && bOut <= state.reward.maxBurnout;
+        document.getElementById('claim-reward-btn').classList.toggle('hidden', !canClaim);
+      } else {
+        fam.classList.add('hidden');
+      }
+
+      const tasks = getVisibleTasks();
+      const list = document.getElementById('tasks-list');
+      if (!tasks.length) {
+        list.innerHTML = `<div class="stat-card" style="text-align:center; color:#64748b; font-size:13px;">На этот день задач пока нет. Нажмите «+» сверху, чтобы добавить.</div>`;
+      } else {
+        list.innerHTML = tasks.map(t => {
+          const meta = QUADRANT_META[t.quadrant];
+          const run = state.activeTimerId === t.id;
+          return `
+            <div class="task-card ${t.done ? 'done' : ''}">
+              <input type="checkbox" class="task-check" ${t.done ? 'checked' : ''} onchange="toggleDone('${t.id}')" />
+              <div class="task-body">
+                <div class="badges">
+                  <span class="badge ${meta.cls}">${meta.label}</span>
+                  ${t.isExam ? '<span class="badge b-exam">ОГЭ/ЕГЭ</span>' : ''}
+                </div>
+                <div class="task-title">${t.title}</div>
+                <div class="task-times">
+                  <span>План: <strong>${t.planMins} мин</strong></span>
+                  <span>Время: <strong>${formatTime(t)}</strong></span>
+                </div>
+              </div>
+              <div class="task-actions">
+                ${state.role === 'parent'
+                  ? `<button class="btn-icon btn-heart" onclick="sendParentSupport('${t.id}')">❤️ ${t.supportCount || 0}</button>`
+                  : `<button class="btn-icon ${run ? 'btn-pause' : 'btn-play'}" onclick="toggleTimer('${t.id}')">${run ? '⏸' : '▶'}</button>`
+                }
+                <button class="btn-icon btn-edit" onclick="openTaskModal('${t.id}')">✎</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('matrix-grid').innerHTML = ['Q1', 'Q2', 'Q3', 'Q4'].map(q => {
+        const qTasks = tasks.filter(t => t.quadrant === q);
+        const meta = QUADRANT_META[q];
+        return `
+          <div class="matrix-box">
+            <div class="matrix-head">
+              <span class="badge ${meta.cls}">${meta.label}</span>
+              <strong style="font-size:12px; color:#64748b;">${qTasks.length}</strong>
+            </div>
+            ${qTasks.length ? qTasks.map(t => `<div class="matrix-item"><span>${t.title}</span><strong>${t.spentMins}/${t.planMins}м</strong></div>`).join('') : '<p style="font-size:11px; color:#94a3b8;">Пусто</p>'}
+          </div>
+        `;
+      }).join('');
+
+      const burnout = calculateBurnout(tasks);
+      const totalPlan = tasks.reduce((a, t) => a + t.planMins, 0);
+      const totalSpent = tasks.reduce((a, t) => a + t.spentMins, 0);
+
+      document.getElementById('analytics-burnout-badge').textContent = `${burnout}%`;
+      const bBar = document.getElementById('analytics-burnout-bar');
+      bBar.style.width = `${burnout}%`;
+      bBar.style.background = burnout > 60 ? '#f43f5e' : burnout > 40 ? '#f59e0b' : '#10b981';
+      document.getElementById('analytics-burnout-desc').textContent = burnout > 60
+        ? 'Высокий уровень нагрузки! Рекомендуется разгрузить день и сделать перерыв.'
+        : 'Нагрузка в норме. Вы идете в комфортном темпе.';
+
+      document.getElementById('stat-plan-mins').textContent = `${totalPlan} мин`;
+      document.getElementById('stat-spent-mins').textContent = `${totalSpent} мин`;
+
+      document.getElementById('quadrant-bars').innerHTML = ['Q1', 'Q2', 'Q3', 'Q4'].map(q => {
+        const qMins = tasks.filter(t => t.quadrant === q).reduce((a, t) => a + t.planMins, 0);
+        const share = totalPlan ? Math.round((qMins / totalPlan) * 100) : 0;
+        return `
+          <div style="margin-bottom:8px;">
+            <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:3px;">
+              <span>${QUADRANT_META[q].label}</span><span>${qMins} мин (${share}%)</span>
+            </div>
+            <div class="bar-bg" style="background:#e2e8f0; height:6px;">
+              <div class="bar-fill" style="width:${share}%; background:#4f46e5;"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      renderChat();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
